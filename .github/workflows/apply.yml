@@ -1,0 +1,49 @@
+name: Terraform Apply
+
+# Roda no PUSH (merge) para cada branch -> aplica no ambiente correspondente.
+#   develop -> DEV | homolog -> HOM | main -> PROD
+on:
+  push:
+    branches: [develop, homolog, main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: apply-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'prod' || (github.ref_name == 'homolog' && 'hom' || 'dev') }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mapear branch -> ambiente + role
+        id: map
+        run: |
+          case "${{ github.ref_name }}" in
+            develop) echo "env=dev"  >> "$GITHUB_OUTPUT"; echo "role=${{ vars.AWS_ROLE_DEV }}"  >> "$GITHUB_OUTPUT" ;;
+            homolog) echo "env=hom"  >> "$GITHUB_OUTPUT"; echo "role=${{ vars.AWS_ROLE_HOM }}"  >> "$GITHUB_OUTPUT" ;;
+            main)    echo "env=prod" >> "$GITHUB_OUTPUT"; echo "role=${{ vars.AWS_ROLE_PROD }}" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Branch não mapeada"; exit 1 ;;
+          esac
+
+      - name: Autenticar na AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ steps.map.outputs.role }}
+          aws-region: us-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.0
+
+      - name: Terraform Apply
+        working-directory: environments/${{ steps.map.outputs.env }}
+        run: |
+          terraform init -input=false
+          terraform apply -input=false -auto-approve

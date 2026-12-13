@@ -1,0 +1,21 @@
+region      = "sa-east-1"
+github_org  = "sua-empresa"
+github_repo = "aws-multi-env"
+
+environments = {
+  dev = {
+    account_name = "empresa-dev"
+    email        = "aws+dev@suaempresa.com"
+    branch       = "develop"
+  }
+  hom = {
+    account_name = "empresa-hom"
+    email        = "aws+hom@suaempresa.com"
+    branch       = "homolog"
+  }
+  prod = {
+    account_name = "empresa-prod"
+    email        = "aws+prod@suaempresa.com"
+    branch       = "main"
+  }
+}
