@@ -70,12 +70,15 @@ terraform output github_deploy_role_arns
 No repositório → Settings → Secrets and variables → Actions → **Variables**, crie:
 - `AWS_ROLE_DEV`, `AWS_ROLE_HOM`, `AWS_ROLE_PROD` com os ARNs do output acima.
 
-Crie os environments `dev`, `hom` e `prod`; configure *Required reviewers* em
-`prod`. Use as branches `develop`, `homolog` e `main`; `main` é produção.
+Crie os environments `dev`, `hom` e `prod`; configure *Required reviewers* para
+aprovar o acesso AWS nos três. Use as branches `develop`, `homolog` e `main`;
+`main` é produção.
 
 ### 3. Usar
-Abra um PR para `develop` → veja o plano → faça merge → o `apply` provisiona a DEV.
-Promova o mesmo código para `homolog` e depois `main` para replicar em HOM e PROD.
+Abra um PR para `develop` e aprove o job do environment para executar o plano.
+O plano não cria recursos. O merge dispara o `apply`, que pode criar recursos
+cobrados; a execução também aguarda aprovação do environment. Promova o código
+para `homolog` e depois `main` para os demais ambientes.
 
 ## O "link de acesso" de cada ambiente
 
